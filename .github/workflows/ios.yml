@@ -55,7 +55,7 @@ jobs:
               exit 1
             }
           app=build/Build/Products/Release-${{ matrix.sdk }}/isoop.app
-          strings "$app/main.jsbundle" | grep -q ilgdjzxqjepvlcznavtt || { echo '::error::แอปไม่ได้ต่อกับ Supabase'; exit 1; }
+          grep -aq "$(sed -n 's/^EXPO_PUBLIC_SUPABASE_URL=//p' .env)" "$app/main.jsbundle" || { echo '::error::แอปไม่ได้ต่อกับ Supabase'; exit 1; }
           echo "APP=$app" >> "$GITHUB_ENV"
       - name: รวมเป็น isoop.ipa
         if: matrix.sdk == 'iphoneos'
@@ -66,7 +66,8 @@ jobs:
           ls -l isoop.ipa
       - uses: actions/upload-artifact@v7
         if: matrix.sdk == 'iphoneos'
-        with: { name: isoop-iphone, path: isoop.ipa, if-no-files-found: error }
+        # ไม่บีบอัดซ้ำ ดาวน์โหลดแล้วได้ isoop.ipa ทันที
+        with: { path: isoop.ipa, archive: false, if-no-files-found: error }
       - name: เปิดแอปในเครื่องจำลอง
         if: matrix.sdk == 'iphonesimulator'
         run: |
