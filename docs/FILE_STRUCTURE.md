@@ -175,8 +175,8 @@ flowchart TB
 | `core/RawInbox` | กล่องรับผลดิบแบบเข้ารหัส บันทึกทันทีแม้ส่วน TypeScript ไม่ทำงาน | Phase 4 หลังผ่านด่าน 1–3 |
 | `inspect/LoopScanner` | ค้นหาและอ่านสิ่งที่เครื่องประกาศ: ชื่อ ความแรงสัญญาณ รหัสผู้ผลิต | Phase 3 |
 | `inspect/LoopConnector` | เชื่อมเพื่อตรวจสอบ ยกเลิก และหยุดเมื่อหมดเวลา | Phase 3 |
-| `inspect/GattExplorer` | อ่าน service, characteristic, คุณสมบัติ และค่าที่เปิดให้อ่าน **ไม่มีคำสั่งเขียน และไม่สมัครรับ Notify** เพราะการสมัครคือการเขียนลงเครื่อง | Phase 3 |
-| `profile/HeartRateProfile` | รับชีพจรสดจาก `180D` ในแอป native ส่วน PWA ทำแล้วใน `heartRateChannel.web.ts` | Phase 4 ถ้าพบ `180D` |
+| `inspect/GattExplorer` | อ่าน service, characteristic, คุณสมบัติ และค่าที่เปิดให้อ่าน **ไม่มีคำสั่งเขียน และไม่สมัครรับ Notify** | Phase 3 |
+| `inspect/HeartRateChannel` (iOS เท่านั้น) | รับชีพจรสดจาก `180D/2A37` เมื่อผู้ใช้กดวัด คู่กับ `heartRateChannel.web.ts` ของเว็บ ฝั่ง Android ยังไม่ได้เขียน | Phase 3 |
 | `sdk/AllowedCommands` | รายชื่อคำสั่ง SDK ที่เรียกได้ ไม่มีอัปเดตเฟิร์มแวร์ ล้างข้อมูล ปิดเครื่อง และเปลี่ยนรหัสผ่าน | Phase 3 หลังผ่านด่าน 1 |
 | `sdk/VeepooSession` | เปิด SDK ค้นหาและเชื่อมผ่าน SDK ยืนยันรหัส อ่านเลขอุปกรณ์กับรายการฟังก์ชัน ใช้ตัดสินด่าน 2 | Phase 3 หลังผ่านด่าน 1 |
 | `sdk/VeepooReader` | อ่านย้อนหลัง แบตเตอรี่ และวัดสด แล้วเขียนลงกล่องรับ | Phase 4 หลังผ่านด่าน 1–3 |
@@ -540,6 +540,8 @@ flowchart TB
 | `eslint.config.js` | บังคับกฎหัวข้อ 3 โดยห้ามเรียกไฟล์ข้ามชั้น | Phase 3 |
 | `jest.config.js` | ค่าตั้งของการทดสอบ | Phase 3 |
 | `plugins/withoutBackup.js` | กันข้อมูลแอปออกจากการสำรองของ Android | Phase 3 |
+| `plugins/withoutAppleSignIn.js` | เอาสิทธิ์ Sign in with Apple ออกเมื่อยังไม่เปิดใช้ เพื่อให้ Apple ID แบบฟรีเซ็นแอปได้ | Phase 3 |
+| `.github/workflows/ios.yml` | ให้ GitHub สร้าง `isoop.ipa` ที่ยังไม่เซ็น และลองเปิดแอปในเครื่องจำลอง | Phase 3 |
 | `modules/private-storage/` | กันฐานข้อมูลออกจากการสำรองของ iCloud เขียนด้วย Swift | Phase 3 |
 | `.gitignore` | กันไฟล์ SDK กุญแจ และโฟลเดอร์ที่สร้างอัตโนมัติไม่ให้เข้าที่เก็บโค้ด | Phase 3 |
 | `.env.example` | ชื่อค่าสาธารณะที่ต้องตั้ง ไม่มีกุญแจลับ | Phase 3 |
@@ -586,7 +588,7 @@ flowchart TB
 | `src/charts/draw.web.tsx` | วาดกราฟด้วย SVG แทน Skia | Phase 3 |
 | `src/reports/share.web.ts, backupStore.web.ts, pdfFile.web.ts` | หน้าแชร์ ดาวน์โหลด และหน้าพิมพ์ | Phase 3 |
 | `src/cloud/browserLogin.web.ts` | กลับจากลิงก์ในอีเมลและการเข้าสู่ระบบ | Phase 3 |
-| `src/i18n/platform.web.ts` | ข้อความที่ต่างไปในเบราว์เซอร์ | Phase 3 |
+| `src/i18n/platform.web.ts, platform.ios.ts` | ข้อความที่ต่างไปในเบราว์เซอร์ และบน iPhone | Phase 3 |
 | `src/ui/system.web.ts` | สีของแถบเบราว์เซอร์ ภาษาของหน้า ลิงก์ออก และกันจอดับระหว่างวัดสด | Phase 3 |
 | `src/ui/links.ts` | ที่อยู่ของแอปและเว็บอื่นทั้งหมดที่แอปพาไป | Phase 3 |
 | `src/ui/LiveHeart.tsx, NoBluetooth.tsx` | การ์ดชีพจรสด และทางไปต่อเมื่อเบราว์เซอร์ไม่มีบลูทูธ | Phase 3 |
@@ -620,6 +622,7 @@ flowchart TB
 | `check-read-only.mjs` | หาคำสั่งเขียน และการสมัครรับข้อมูลนอกช่องชีพจรมาตรฐาน | Phase 3 |
 | `_files.mjs` | ตัวช่วยที่สคริปต์ตรวจใช้ร่วมกัน | Phase 3 |
 | `check-sdk-commands.mjs` | หาคำสั่ง SDK ที่เรียกนอก `AllowedCommands` และคำสั่งต้องห้าม | Phase 3 หลังผ่านด่าน 1 |
+| `_cloud.mjs` | ที่อยู่ Supabase และกุญแจสาธารณะ ใช้เมื่อไม่ได้ตั้งค่าเอง | Phase 3 |
 | `build-web.mjs` | สร้าง PWA ใน `dist/` พร้อม service worker กฎความปลอดภัย และไฟล์ตั้งค่าของโฮสต์ | Phase 3 |
 | `service-worker.js` | เก็บไฟล์ของแอปไว้ใช้ออฟไลน์ ไม่เก็บข้อมูลสุขภาพ | Phase 3 |
 | `serve-web.mjs` | เปิด `dist/` ในเครื่องนักพัฒนา | Phase 3 |
@@ -691,5 +694,5 @@ flowchart TB
 | รุ่นของ Expo Modules API | ใช้รุ่นเดิม เพราะชุดคำสั่งครบสำหรับโหมดตรวจสอบ ถ้า SDK ของ Veepoo ต้องใช้รุ่น 2.0 จะเปลี่ยนเฉพาะ `MajdomoLoopBleModule` |
 | หน้าจอที่ใช้ร่วมหลายแท็บ | ใช้ได้ ยกเว้นหน้าแรกของแท็บ จึงแยกไฟล์หน้าหลักและหน้าสุขภาพ (หัวข้อ 6.1) |
 | กุญแจของไฟล์สำรอง | ไม่เพิ่มไลบรารี ใช้ SQLCipher ที่มีอยู่แล้ว ไฟล์ `.lhb` คือฐานข้อมูลที่เข้ารหัสด้วยรหัสของผู้ใช้ (PBKDF2-HMAC-SHA512 256,000 รอบ) |
-| วิธี build ฝั่ง iOS | ไม่ต้องใช้ตอนนี้ เพราะส่งมอบเป็น PWA จะตัดสินเมื่อเลือกทำแอป native (DEVELOPMENT_ROADMAP หัวข้อ 4) |
+| วิธี build ฝั่ง iOS | ใช้เครื่อง Mac ของ GitHub สร้างไฟล์ที่ยังไม่เซ็น เจ้าของเครื่องเซ็นเองตอนติดตั้ง จึงไม่ต้องเก็บกุญแจของใครไว้ในที่เก็บโค้ด |
 | SDK ต่อกลับเองเมื่อ iOS ปิดแอปได้หรือไม่ | ยัง UNKNOWN ต้องทดสอบกับ iPhone และ LOOP จริงใน Phase 4 |
