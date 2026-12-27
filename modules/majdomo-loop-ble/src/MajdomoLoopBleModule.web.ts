@@ -7,7 +7,6 @@ import type { Access, BleErrorCode, GattProperty, GattService, HeartRateCommands
 export const ASKED_SERVICES = [
   'f0080001-0451-4000-b000-000000000000', 'f0020001-0451-4000-b000-000000000000', 0xae00, 0x180d, 0x180f, 0x180a,
 ] as const;
-const VEEPOO_COMPANY_ID = 0xf8f8;
 
 type Events = MajdomoLoopBleEvents;
 type Listeners = { [K in keyof Events]: Set<Events[K]> };
@@ -40,7 +39,6 @@ class WebInspector implements InspectCommands, HeartRateCommands {
   private device: BluetoothDevice | null = null;
   /** เพิ่มทุกครั้งที่เริ่มหรือยกเลิก งานเก่าที่ค้างจะรู้ว่าต้องหยุด */
   private run = 0;
-  private everything = false;
   /** ชื่อของสายรัดที่จำไว้ ใช้หาเครื่องเดิมในหน้าต่างของเบราว์เซอร์ */
   private knownName: string | null = null;
   private stopHeart: (() => Promise<void>) | null = null;
@@ -79,10 +77,9 @@ class WebInspector implements InspectCommands, HeartRateCommands {
     return access.bluetooth === 'unknown' ? { ...access, bluetooth: 'on' } : access;
   }
 
-  /** ดูเครื่องอื่นใกล้ตัว ใช้เมื่อ LOOP อาจไม่ประกาศรหัส 0xF8F8 */
+  /** กรองได้เฉพาะด้วยชื่อของสายรัดที่จำไว้ */
   showEverything(on: boolean, knownName: string | null): void {
-    this.everything = on;
-    this.knownName = knownName;
+    this.knownName = on ? null : knownName;
   }
   /** เบราว์เซอร์ส่วนใหญ่ลืมเครื่องที่เคยอนุญาตหลังปิดแอป ผู้ใช้จึงต้องเลือกเครื่องเดิมอีกครั้ง */
   async remembers(id: string): Promise<boolean> {
@@ -92,19 +89,18 @@ class WebInspector implements InspectCommands, HeartRateCommands {
   async startScan(): Promise<void> {
     if (!this.bluetooth) throw new LoopBleError('BLUETOOTH_UNSUPPORTED');
     const run = ++this.run;
-    const { everything, knownName } = this;
+    const { knownName } = this;
     const optionalServices = [...ASKED_SERVICES];
     // ไม่รอคำตอบ เพราะหน้าต่างเลือกเครื่องเปิดค้างได้นานเท่าที่ผู้ใช้ต้องการ
     void this.bluetooth
-      .requestDevice(everything ? { acceptAllDevices: true, optionalServices } : {
-        filters: [{ manufacturerData: [{ companyIdentifier: VEEPOO_COMPANY_ID }] }, ...(knownName ? [{ name: knownName }] : [])], optionalServices,
-      })
+      // ไม่กรองด้วยรหัสผู้ผลิต 0xF8F8 เพราะยังไม่ยืนยันว่า LOOP ประกาศรหัสนี้ เครื่องที่ถูกกรองออกจะหายไปโดยผู้ใช้ไม่รู้สาเหตุ
+      .requestDevice(knownName ? { filters: [{ name: knownName }], optionalServices } : { acceptAllDevices: true, optionalServices })
       .then(
         (device) => {
           if (run !== this.run) return;
           this.known.set(device.id, device);
-          // เบราว์เซอร์กรองตามรหัสผู้ผลิตให้แล้ว แต่ถ้าดูทุกเครื่องหรือหาด้วยชื่อ จะไม่บอกว่าเครื่องประกาศรหัสใด
-          this.emit('onDevice', { id: device.id, name: device.name ?? null, rssi: null, companyIds: everything || (knownName && device.name === knownName) ? null : [VEEPOO_COMPANY_ID], serviceUuids: [] });
+          // เบราว์เซอร์ไม่บอกว่าเครื่องประกาศรหัสผู้ผลิตใด จึงตัดสินจากรายการช่องหลังเชื่อมต่อแทน
+          this.emit('onDevice', { id: device.id, name: device.name ?? null, rssi: null, companyIds: null, serviceUuids: [] });
           this.emit('onScanEnd', { reason: 'finished' });
         },
         (error: Error) => {

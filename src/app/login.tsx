@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { View } from 'react-native';
 
 import { useT } from '@/i18n';
-import { account, appleOnThisPhone, cloudReady, PASSWORD_MIN, useAccount, type CloudProblem } from '@/queries/useAccount';
+import { account, cloudReady, PASSWORD_MIN, PROVIDERS, useAccount, type CloudProblem } from '@/queries/useAccount';
 import { Button, TextButton } from '@/ui/Button';
 import { Segmented } from '@/ui/Choice';
 import { Field, FieldError } from '@/ui/Field';
@@ -160,11 +160,14 @@ function Login() {
       {trouble}
       <Button text={t(mode === 'in' ? 'login.signIn' : 'login.signUp')} onPress={submit} />
       {mode === 'in' ? <View style={{ alignItems: 'center' }}><TextButton text={t('login.forgot')} chevron={false} onPress={forgot} /></View> : null}
-      <Text kind="caption" tone="text3" align="center">{t('login.or')}</Text>
-      <View style={{ gap: 12 }}>
-        {/* App Store กำหนดให้มีปุ่ม Apple เมื่อมีผู้ให้บริการอื่น จึงวางไว้ก่อนบน iPhone */}
-        {(appleOnThisPhone ? (['apple', 'google'] as const) : (['google', 'apple'] as const)).map((p) => <Button key={p} kind="secondary" text={t(`login.${p}`)} onPress={withProvider(p)} />)}
-      </View>
+      {PROVIDERS.length ? (
+        <>
+          <Text kind="caption" tone="text3" align="center">{t('login.or')}</Text>
+          <View style={{ gap: 12 }}>
+            {PROVIDERS.map((p) => <Button key={p} kind="secondary" text={t(`login.${p}`)} onPress={withProvider(p)} />)}
+          </View>
+        </>
+      ) : null}
       <Button kind="ghost" text={t('login.without')} onPress={back} />
     </Screen>
   );

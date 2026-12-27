@@ -107,9 +107,11 @@ export class MajdomoLoopBluetoothEngine {
     if (this.driver) this.set(await this.driver.getAccess());
   }
 
-  async search(everything = false, expected: { id: string; name: string | null } | null = null): Promise<void> {
+  /** ในเบราว์เซอร์แสดงทุกเครื่องเสมอ เพราะผู้ใช้เลือกเองและแอปไม่เห็นเครื่องที่ถูกกรองออก ยกเว้นตอนหาเครื่องเดิมด้วยชื่อ */
+  async search(all = false, expected: { id: string; name: string | null } | null = null): Promise<void> {
     if (!this.driver) return this.set({ problem: problem('notInBuild') });
     if (this.snapshot.state !== 'Idle') await this.cancel();
+    const everything = all || (this.driver.choosesInSystem === true && !expected?.name);
     const run = ++this.run;
     this.expected = expected;
     this.sessionId = newId();

@@ -9,7 +9,7 @@ import * as factors from '@/cloud/twoFactor';
 import { useLive, type Live } from './useLive';
 
 export { cloudReady } from '@/cloud/client';
-export { appleOnThisPhone, PASSWORD_MIN, type Account } from '@/cloud/session';
+export { PASSWORD_MIN, PROVIDERS, type Account } from '@/cloud/session';
 export type { CloudProblem } from '@/cloud/problems';
 export type { Authenticator, NewAuthenticator } from '@/cloud/twoFactor';
 

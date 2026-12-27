@@ -108,6 +108,10 @@ export async function setNewPassword(password: string): Promise<void> {
 
 export const appleOnThisPhone = Platform.OS === 'ios';
 
+const enabled = (process.env.EXPO_PUBLIC_SIGN_IN_PROVIDERS ?? '').split(',').map((name: string) => name.trim());
+/** แสดงเฉพาะที่เปิดใน Supabase แล้ว ไม่เช่นนั้นปุ่มจะพาไปหน้าข้อผิดพลาด App Store กำหนดให้มีปุ่ม Apple เมื่อมีผู้ให้บริการอื่น จึงวางไว้ก่อนบน iPhone */
+export const PROVIDERS = (appleOnThisPhone ? (['apple', 'google'] as const) : (['google', 'apple'] as const)).filter((name) => enabled.includes(name));
+
 /** คืน null เมื่อผู้ใช้ปิดหน้าต่างเอง */
 export async function signInWith(provider: 'apple' | 'google'): Promise<SignInResult | null> {
   return provider === 'apple' && appleOnThisPhone ? signInWithApple() : signInWithBrowser(provider);

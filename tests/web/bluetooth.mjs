@@ -78,7 +78,8 @@ await run('บลูทูธ', 8105, [
     await app.press('ค้นหาสายรัด');
     await app.see('เชื่อมต่อแล้ว');
     const { options, calls } = await app.page.evaluate(() => ({ options: window.fake.options, calls: window.fake.calls }));
-    assert.deepEqual(options.filters, [{ manufacturerData: [{ companyIdentifier: 0xf8f8 }] }]);
+    assert.equal(options.acceptAllDevices, true, 'ต้องไม่ซ่อนเครื่องที่ไม่ประกาศรหัส 0xF8F8');
+    assert.equal(options.filters, undefined);
     assert.ok(options.optionalServices.length >= 6);
     assert.equal(calls.filter((c) => c.startsWith('FORBIDDEN')).length, 0);
     assert.equal(calls.some((c) => c.includes('2a25')), false, 'หมายเลขเครื่องเป็นข้อมูลระบุตัว ต้องไม่อ่าน');
@@ -94,8 +95,10 @@ await run('บลูทูธ', 8105, [
     await app.press('ค้นหาสายรัด');
     await app.see('ยังไม่ได้เลือกสายรัด');
     assert.doesNotMatch(await app.text(), /เชื่อมต่อแล้ว/);
-    await app.press('ดูเครื่องอื่นใกล้ตัว');
-    await app.page.waitForFunction(() => window.fake.options.acceptAllDevices === true);
+    await app.see('ชื่อเดียวกับใน G Band');
+    await app.page.evaluate(() => { window.fake.options = null; });
+    await app.press('ค้นหาอีกครั้ง');
+    await app.page.waitForFunction(() => window.fake.options?.acceptAllDevices === true);
   }],
   ['ไม่ได้รับอนุญาต และบลูทูธปิด: บอกเหตุตรงกับที่เกิด', {}, async (app) => {
     await start(app, { services: VEEPOO, pick: 'SecurityError' });
@@ -104,9 +107,10 @@ await run('บลูทูธ', 8105, [
     assert.equal(await app.has('เปิดการตั้งค่า'), false, 'เว็บเปิดการตั้งค่าของเครื่องไม่ได้ จึงต้องไม่มีปุ่มนี้');
   }],
   ['เครื่องที่ไม่ใช่ตระกูลเดียวกัน: บอกว่าไม่พบหลักฐาน และไม่จำเครื่อง', {}, async (app) => {
-    await start(app, { services: [[0x180d, [[0x2a37, { notify: true }, '']]]], pick: 'NotFoundError' });
+    await start(app, { services: [[0x180d, [[0x2a37, { notify: true }, '']]]] });
     await app.press('ค้นหาสายรัด');
-    await app.see('ยังไม่ได้เลือกสายรัด');
+    await app.see('ไม่พบหลักฐานว่าเป็นตระกูลเดียวกับ LOOP');
+    await app.open('/device');
     assert.doesNotMatch(await app.text(), /เชื่อมต่อแล้ว|TEST-BAND/);
   }],
   ['ชีพจรสด: ตัวเลขขึ้นเมื่อสายรัดส่งมาจริง บันทึกลงประวัติ และหยุดได้', {}, async (app) => {
@@ -146,7 +150,7 @@ await run('บลูทูธ', 8105, [
     await app.press('เชื่อมต่อใหม่');
     await app.see('เชื่อมต่อแล้ว');
     const { filters } = await app.page.evaluate(() => window.fake.options);
-    assert.deepEqual(filters, [{ manufacturerData: [{ companyIdentifier: 0xf8f8 }] }, { name: 'TEST-BAND' }]);
+    assert.deepEqual(filters, [{ name: 'TEST-BAND' }]);
     assert.equal((await app.text()).split('TEST-BAND').length - 1, 1);
     app.noTroubles();
   }],
