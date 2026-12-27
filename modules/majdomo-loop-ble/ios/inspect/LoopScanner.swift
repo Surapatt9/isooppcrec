@@ -2,7 +2,11 @@ import CoreBluetooth
 import Foundation
 
 /// ฟังสิ่งที่เครื่องรอบตัวประกาศ: ชื่อ ความแรงสัญญาณ รหัสผู้ผลิต และรายการ service ไม่เชื่อมต่อกับเครื่องใด
+/// สายรัดที่แอปอื่น เช่น G Band ต่ออยู่บนมือถือเครื่องนี้มักหยุดประกาศ จึงถามจาก iOS โดยตรงด้วย
 final class LoopScanner {
+  /// service ของตระกูล Veepoo ที่มาอยู่ใน DEVICE_INTEGRATION หัวข้อ 2 และช่องชีพจรมาตรฐาน
+  private static let bands = ["F0080001-0451-4000-B000-000000000000", "F0020001-0451-4000-B000-000000000000", "180D"].map { CBUUID(string: $0) }
+
   private let access: BluetoothAccess
   private var deadline: DispatchWorkItem?
   private var lastSent: [UUID: Date] = [:]
@@ -23,6 +27,9 @@ final class LoopScanner {
     let central = try access.ready()
     if isScanning { stop("stopped") }
     lastSent = [:]
+    central.retrieveConnectedPeripherals(withServices: Self.bands).forEach { peripheral in
+      onDevice?(["id": peripheral.identifier.uuidString, "name": peripheral.name as Any, "serviceUuids": [String](), "connectedElsewhere": true])
+    }
     central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
     let end = DispatchWorkItem { [weak self] in self?.stop("finished") }
     deadline = end

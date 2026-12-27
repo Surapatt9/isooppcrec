@@ -8,11 +8,12 @@ public final class MajdomoLoopBleModule: Module {
   private lazy var timer = ReconnectTimer(queue: access.queue)
   private lazy var scanner = LoopScanner(access: access)
   private lazy var connector = LoopConnector(access: access)
-  private lazy var explorer = GattExplorer(commands: commands)
+  private lazy var heart = HeartRateChannel(commands: commands)
+  private lazy var explorer = GattExplorer(commands: commands, heart: heart)
 
   public func definition() -> ModuleDefinition {
     Name("MajdomoLoopBluetoothEngine")
-    Events("onBluetooth", "onDevice", "onScanEnd", "onLink")
+    Events("onBluetooth", "onDevice", "onScanEnd", "onLink", "onHeartRate")
 
     OnCreate { self.connectEvents() }
 
@@ -20,6 +21,7 @@ public final class MajdomoLoopBleModule: Module {
       self.access.queue.async {
         self.timer.stop()
         self.scanner.stop("stopped")
+        self.heart.stop(self.connector.peripheral)
         self.commands.close(.inspect, reason: .cancelled)
         self.connector.disconnect {}
       }
@@ -86,6 +88,7 @@ public final class MajdomoLoopBleModule: Module {
     AsyncFunction("disconnect") { (promise: Promise) in
       self.access.queue.async {
         self.timer.stop()
+        self.heart.stop(self.connector.peripheral)
         self.commands.close(.inspect, reason: .cancelled)
         self.connector.disconnect {
           self.sendEvent("onLink", ["state": "disconnected"])
@@ -107,11 +110,23 @@ public final class MajdomoLoopBleModule: Module {
     AsyncFunction("readRssi") { (seconds: Double, promise: Promise) in
       self.withPeripheral(promise) { self.explorer.readRssi($0, seconds: seconds, done: $1) }
     }
+
+    AsyncFunction("startHeartRate") { (seconds: Double, promise: Promise) in
+      self.withPeripheral(promise) { self.heart.start($0, seconds: seconds, done: $1) }
+    }
+
+    AsyncFunction("stopHeartRate") { (promise: Promise) in
+      self.access.queue.async {
+        self.heart.stop(self.connector.peripheral)
+        promise.resolve(nil)
+      }
+    }
   }
 
   private func connectEvents() {
     scanner.onDevice = { [weak self] in self?.sendEvent("onDevice", $0) }
     scanner.onEnd = { [weak self] in self?.sendEvent("onScanEnd", ["reason": $0]) }
+    heart.onValue = { [weak self] in self?.sendEvent("onHeartRate", ["value": $0]) }
     timer.onTick = { [weak self] round, rounds, left in
       self?.sendEvent("onLink", ["state": "waiting", "round": round, "rounds": rounds, "secondsLeft": left])
     }
@@ -120,10 +135,12 @@ public final class MajdomoLoopBleModule: Module {
       self.sendEvent("onBluetooth", ["bluetooth": state])
       guard state != "on" else { return }
       self.scanner.stop("BLUETOOTH_OFF")
+      self.heart.forget()
       self.connector.bluetoothWentOff()
     }
     connector.onLost = { [weak self] code in
       guard let self else { return }
+      self.heart.forget()
       self.commands.close(.inspect, reason: .connectionLost)
       self.sendLink("disconnected", reason: self.access.bluetooth == "on" ? .connectionLost : .bluetoothOff, code: code)
     }

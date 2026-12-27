@@ -67,8 +67,8 @@ export function FoundList({ found, onPick }: { found: readonly FoundDevice[]; on
     <List>
       {found.map((d) => (
         <NavRow
-          key={d.id} icon={d.veepooSignal ? 'watch' : 'bluetooth'} name={d.name ?? t('band.unnamed')} onPress={() => onPick(d)}
-          sub={[d.rssi === null ? null : `${t(`signal.${signalStrength(d.rssi)}`)} · ${format.number(d.rssi)} dBm`, d.veepooSignal ? t('setup.sameFamily') : null].filter(Boolean).join(' · ')}
+          key={d.id} icon={d.veepooSignal || d.connectedElsewhere ? 'watch' : 'bluetooth'} name={d.name ?? t('band.unnamed')} onPress={() => onPick(d)}
+          sub={[d.rssi === null ? null : `${t(`signal.${signalStrength(d.rssi)}`)} · ${format.number(d.rssi)} dBm`, d.veepooSignal ? t('setup.sameFamily') : null, d.connectedElsewhere ? t('setup.inUse') : null].filter(Boolean).join(' · ')}
         />
       ))}
     </List>

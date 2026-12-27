@@ -3,6 +3,9 @@ import type { ExpoConfig } from 'expo/config';
 // ค่าที่เปลี่ยนต่อคน เช่น รหัสแอปบน App Store ตั้งใน .env ได้ ค่าตั้งต้นใช้ build ในเครื่องได้ทันที
 const appId = process.env.ISOOP_APP_ID ?? 'com.isoop.app';
 
+// บัญชี Apple แบบฟรีเซ็นแอปที่ขอสิทธิ์นี้ไม่ได้ จึงขอเฉพาะเมื่อเปิดปุ่ม Apple แล้ว
+const withApple = /\bapple\b/.test(process.env.EXPO_PUBLIC_SIGN_IN_PROVIDERS ?? '');
+
 const config: ExpoConfig = {
   name: 'isoop',
   slug: 'isoop',
@@ -15,11 +18,11 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: appId,
     supportsTablet: false,
-    usesAppleSignIn: true,
+    usesAppleSignIn: withApple,
     infoPlist: {
       CFBundleDevelopmentRegion: 'th',
       NSBluetoothAlwaysUsageDescription:
-        'ใช้ค้นหาและอ่านรายละเอียดของสายรัด MAJDOMO LOOP ของคุณ ไม่ใช้บลูทูธเพื่อดูตำแหน่ง',
+        'ใช้ค้นหาสายรัด MAJDOMO LOOP ของคุณ และอ่านชีพจรสดเมื่อคุณกดวัด ไม่ใช้บลูทูธเพื่อดูตำแหน่ง',
     },
     privacyManifests: {
       NSPrivacyTracking: false,
@@ -63,7 +66,7 @@ const config: ExpoConfig = {
     ],
     'expo-font',
     'expo-web-browser',
-    'expo-apple-authentication',
+    withApple ? 'expo-apple-authentication' : './plugins/withoutAppleSignIn',
   ],
   // วางเว็บไว้ใต้โฟลเดอร์ย่อยได้ เช่น GitHub Pages ใช้ /isoop
   experiments: { typedRoutes: true, baseUrl: process.env.ISOOP_BASE_URL || undefined },

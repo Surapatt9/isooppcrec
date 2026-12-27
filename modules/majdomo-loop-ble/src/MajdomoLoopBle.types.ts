@@ -1,4 +1,4 @@
-// ข้อตกลงระหว่าง TypeScript กับ Swift และ Kotlin ของโหมดตรวจสอบ ทุกคำสั่งอ่านอย่างเดียว ไม่มีคำสั่งเขียนลงสายรัด
+// ข้อตกลงระหว่าง TypeScript กับ Swift และ Kotlin ของโหมดตรวจสอบ ทุกคำสั่งอ่านอย่างเดียว ยกเว้นการขอรับชีพจรสดจากช่องมาตรฐาน
 
 export type BluetoothState = 'on' | 'off' | 'unsupported' | 'unknown';
 /** blocked คือระบบจะไม่ถามซ้ำแล้ว ผู้ใช้ต้องเปิดในการตั้งค่าของมือถือเอง */
@@ -33,10 +33,12 @@ export interface Advertisement {
   id: string;
   name: string | null;
   /** null คือเบราว์เซอร์ไม่บอก */
-  rssi: number | null;
+  rssi?: number | null;
   /** null คือเบราว์เซอร์ไม่บอกว่าเครื่องประกาศรหัสใด ต่างจากรายการว่างซึ่งแปลว่าไม่ได้ประกาศ */
-  companyIds: number[] | null;
+  companyIds?: number[] | null;
   serviceUuids: string[];
+  /** มีเฉพาะ iOS: แอปอื่นบนมือถือเครื่องนี้ เช่น G Band ต่ออยู่แล้ว จึงไม่ได้มาจากการประกาศ */
+  connectedElsewhere?: boolean;
 }
 
 export type LinkState = 'connecting' | 'connected' | 'disconnected' | 'waiting';
@@ -69,7 +71,7 @@ export type MajdomoLoopBleEvents = {
   onDevice: (device: Advertisement) => void;
   onScanEnd: (event: { reason: 'finished' | 'stopped' | BleErrorCode }) => void;
   onLink: (event: LinkEvent) => void;
-  /** ค่าดิบของช่องชีพจรมาตรฐานเป็น base64 มีเฉพาะชุดเว็บ */
+  /** ค่าดิบของช่องชีพจรมาตรฐานเป็น base64 มีในชุดเว็บและ iOS */
   onHeartRate: (event: { value: string }) => void;
 };
 
@@ -92,7 +94,7 @@ export interface InspectCommands {
   readRssi(seconds: number): Promise<number>;
 }
 
-/** ชีพจรสดจากช่องมาตรฐาน 180D/2A37 เท่านั้น มีเฉพาะชุดเว็บ ส่วน Swift และ Kotlin ยังไม่ได้เขียน */
+/** ชีพจรสดจากช่องมาตรฐาน 180D/2A37 เท่านั้น มีในชุดเว็บและ iOS ส่วน Kotlin ยังไม่ได้เขียน */
 export interface HeartRateCommands {
   startHeartRate(seconds: number): Promise<void>;
   stopHeartRate(): Promise<void>;

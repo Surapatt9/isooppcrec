@@ -2,7 +2,7 @@ Pod::Spec.new do |s|
   s.name           = 'MajdomoLoopBle'
   s.version        = '1.0.0'
   s.summary        = 'Read-only Bluetooth inspection of a MAJDOMO LOOP band'
-  s.description    = 'Scans, connects and lists GATT services with Core Bluetooth. It never writes to the band'
+  s.description    = 'Scans, connects, lists GATT services and receives standard heart rate with Core Bluetooth. It changes no settings on the band'
   s.author         = 'isoop'
   s.homepage       = 'https://docs.expo.dev/modules/'
   s.platforms      = { :ios => '16.4' }

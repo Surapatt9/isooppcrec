@@ -49,7 +49,7 @@ test('"เชื่อมต่อแล้ว" มีเฉพาะ Ready แ�
 test('ค้นหา เชื่อม และอ่านรายการช่อง โดยไม่มีคำสั่งเขียน', async () => {
   const { driver, engine, states } = setup(band(), band({ id: '11:22:33:44:55:66', name: 'หูฟัง', companyIds: [0x4c] }));
   await engine.search();
-  expect(engine.get().found.map((d) => d.name)).toEqual(['LOOP']);
+  expect(engine.get().found.map((d) => d.name)).toEqual(['LOOP', 'หูฟัง']);
   await engine.connect(MAC);
 
   expect(states).toEqual(['Idle', 'Scanning', 'Connecting', 'Verifying', 'ReadingCapabilities', 'Ready']);
@@ -62,6 +62,18 @@ test('ค้นหา เชื่อม และอ่านรายการ
   // MAC อยู่ในที่เก็บกุญแจของเครื่องเท่านั้น ไม่อยู่ในฐานข้อมูลหรือบันทึก
   expect([...items.values()]).toContain(MAC);
   expect(JSON.stringify([stored, await listDiagnostics(await database())])).not.toContain(MAC);
+});
+
+test('เครื่องที่ไม่ส่งรหัสของตระกูลยังแสดง เครื่องที่น่าจะเป็น LOOP อยู่บนสุด และซ่อนเฉพาะเครื่องที่ไม่บอกชื่อ', async () => {
+  const at = (n: number, more: Partial<MockBand>) => band({ id: `11:22:33:44:55:6${n}`, companyIds: [], ...more });
+  // iPhone บอกเครื่องที่แอปอื่นต่ออยู่ แม้เครื่องนั้นหยุดประกาศแล้ว
+  const { engine } = setup(at(1, { name: 'หูฟัง' }), at(2, { name: null }), at(3, { name: 'L-1', rssi: undefined, companyIds: undefined, connectedElsewhere: true }), band());
+  await engine.search();
+  expect(engine.get().found.map((d) => [d.name, d.veepooSignal, d.rssi])).toEqual([['L-1', null, null], ['LOOP', true, -58], ['หูฟัง', false, -58]]);
+  await engine.search(true);
+  expect(engine.get().found).toHaveLength(4);
+  await engine.search(false, { id: 'x', name: 'หูฟัง' });
+  expect(engine.get().found.map((d) => d.name)).toEqual(['L-1', 'LOOP', 'หูฟัง']);
 });
 
 test('แสดงทุกเครื่องเมื่อผู้ใช้ขอ และไม่จำเครื่องที่ไม่ใช่ตระกูล Veepoo', async () => {

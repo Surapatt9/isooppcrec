@@ -1,6 +1,6 @@
 // อุปกรณ์จำลองสำหรับทดสอบเท่านั้น ทุกค่ามี origin เป็น simulated ซึ่ง ingest และฐานข้อมูลไม่รับ
 // scripts/check-release.mjs ค้นหาข้อความ MOCK_MARKERในชุดเผยแพร่ ถ้าพบถือว่าไม่ผ่าน
-import type { Access, GattService, MajdomoLoopBleEvents } from '../../../modules/majdomo-loop-ble';
+import type { Access, Advertisement, GattService, MajdomoLoopBleEvents } from '../../../modules/majdomo-loop-ble';
 import { toUtc } from '../../engine/time';
 import type { InspectDriver } from '../deviceScanner';
 import type { DeviceAdapter, LiveValue } from './deviceAdapter';
@@ -9,11 +9,7 @@ export const MOCK_MARKER = 'ISOOP-SIMULATED-DEVICE';
 
 type Handlers = { [K in keyof MajdomoLoopBleEvents]: Set<MajdomoLoopBleEvents[K]> };
 
-export interface MockBand {
-  id: string;
-  name: string;
-  rssi: number;
-  companyIds: number[];
+export interface MockBand extends Omit<Advertisement, 'serviceUuids'> {
   services: GattService[];
   /** ค่าที่อ่านได้ในรูป base64 ตาม UUID ของช่อง */
   values: Record<string, string>;
@@ -45,7 +41,7 @@ export class MockInspector implements InspectDriver {
 
   async startScan(): Promise<void> {
     this.calls.push('startScan');
-    this.bands.forEach(({ id, name, rssi, companyIds }) => this.emit('onDevice', { id, name, rssi, companyIds, serviceUuids: [] }));
+    this.bands.forEach(({ services: _services, values: _values, ...ad }) => this.emit('onDevice', { ...ad, serviceUuids: [] }));
   }
 
   async stopScan(): Promise<void> {
@@ -101,7 +97,7 @@ export class MockAdapter implements DeviceAdapter {
   private timer: ReturnType<typeof setInterval> | null = null;
 
   async search(onFound: Parameters<DeviceAdapter['search']>[0]) {
-    onFound({ id: MOCK_MARKER, name: 'อุปกรณ์จำลอง', rssi: -50, veepooSignal: false });
+    onFound({ id: MOCK_MARKER, name: 'อุปกรณ์จำลอง', rssi: -50, veepooSignal: false, connectedElsewhere: false });
   }
   async connect() {}
   async disconnect() {

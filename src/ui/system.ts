@@ -1,6 +1,9 @@
 // สิ่งที่ต้องคุยกับระบบของมือถือ ฝั่งเบราว์เซอร์อยู่ใน system.web.ts และมีชื่อเดียวกันครบ
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as SystemUI from 'expo-system-ui';
 import { AccessibilityInfo, Appearance, BackHandler, Linking, type HostInstance } from 'react-native';
+
+const AWAKE = 'live-heart-rate';
 
 /** แป้นพิมพ์และหน้าต่างของระบบต้องใช้ธีมเดียวกับแอป */
 export function applyTheme(theme: 'system' | 'light' | 'dark', background: string): void {
@@ -28,8 +31,11 @@ export const setInert = (_target: HostInstance | null, _on: boolean): void => {}
 /** ใส่ให้ Pressable เพื่อเปิดเว็บหรือแอปอื่น */
 export const linkProps = (url: string): object => ({ onPress: () => void Linking.openURL(url) });
 
-/** ชุดมือถือยังไม่มีการวัดสด จึงไม่มีอะไรต้องกันจอดับ */
-export const keepAwake = (): (() => void) => () => {};
+/** กันจอดับระหว่างวัดสด คืนฟังก์ชันสำหรับเลิก */
+export function keepAwake(): () => void {
+  void activateKeepAwakeAsync(AWAKE).catch(() => undefined);
+  return () => void deactivateKeepAwake(AWAKE).catch(() => undefined);
+}
 
 /** หน้าปกตอนเปิดในเบราว์เซอร์อยู่ในไฟล์ HTML */
 export const hideCover = (): void => {};

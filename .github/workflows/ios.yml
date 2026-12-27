@@ -1,0 +1,86 @@
+# สร้างแอป iPhone บนเครื่อง Mac ของ GitHub ได้ไฟล์ isoop.ipa ที่ยังไม่เซ็น
+# เจ้าของเครื่องเซ็นด้วย Apple ID ของตัวเองตอนติดตั้ง วิธีอยู่ใน docs/IPHONE_INSTALL.md ที่นี่จึงไม่มีและต้องไม่มีกุญแจของใคร
+name: แอป iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/**', 'modules/**', 'plugins/**', 'assets/**', 'scripts/_cloud.mjs', 'app.config.ts', 'metro.config.js', 'index.js', 'package-lock.json', '.github/workflows/ios.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # แบบนี้ GitHub เปิด pipefail ให้ คำสั่งที่พังก่อน | จึงไม่ถูกมองว่าผ่าน
+    shell: bash
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: ไฟล์ติดตั้ง, sdk: iphoneos, destination: generic/platform=iOS, signing: CODE_SIGNING_ALLOWED=NO }
+          # เปิดแอปจริงในเครื่องจำลองของ Apple เพื่อรู้ว่าไม่ปิดตัวเอง เครื่องจำลองไม่มีบลูทูธ
+          - { name: ลองเปิดแอป, sdk: iphonesimulator, destination: generic/platform=iOS Simulator, signing: ONLY_ACTIVE_ARCH=YES ARCHS=arm64 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: ตั้งค่าคลาวด์ (ค่าสาธารณะเท่านั้น)
+        run: |
+          node --input-type=module -e "await import('./scripts/_cloud.mjs'); for (const [name, value] of Object.entries(process.env)) if (name.startsWith('EXPO_PUBLIC_')) console.log(name + '=' + value)" > .env
+          cut -d= -f1 .env
+      - name: สร้างโปรเจกต์ iOS
+        run: |
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - name: สร้างแอป
+        run: |
+          xcodebuild -workspace ios/isoop.xcworkspace -scheme isoop -configuration Release \
+            -sdk ${{ matrix.sdk }} -destination '${{ matrix.destination }}' -derivedDataPath build \
+            COMPILER_INDEX_STORE_ENABLE=NO ${{ matrix.signing }} > xcodebuild.log 2>&1 || {
+              grep -E "error:|fatal error|PhaseScriptExecution failed" xcodebuild.log | sort -u | head -30 | sed 's/^/::error::/'
+              tail -80 xcodebuild.log
+              exit 1
+            }
+          app=build/Build/Products/Release-${{ matrix.sdk }}/isoop.app
+          strings "$app/main.jsbundle" | grep -q ilgdjzxqjepvlcznavtt || { echo '::error::แอปไม่ได้ต่อกับ Supabase'; exit 1; }
+          echo "APP=$app" >> "$GITHUB_ENV"
+      - name: รวมเป็น isoop.ipa
+        if: matrix.sdk == 'iphoneos'
+        run: |
+          mkdir Payload && cp -R "$APP" Payload/
+          zip -qry isoop.ipa Payload
+          plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|ShortVersion|MinimumOSVersion|Bluetooth|FaceID|LocalNetwork|Bonjour'
+          ls -l isoop.ipa
+      - uses: actions/upload-artifact@v7
+        if: matrix.sdk == 'iphoneos'
+        with: { name: isoop-iphone, path: isoop.ipa, if-no-files-found: error }
+      - name: เปิดแอปในเครื่องจำลอง
+        if: matrix.sdk == 'iphonesimulator'
+        run: |
+          phone=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl install "$phone" "$APP"
+          xcrun simctl launch "$phone" com.isoop.app
+          sleep 30
+          xcrun simctl io "$phone" screenshot opened.png
+          xcrun simctl spawn "$phone" launchctl list | grep com.isoop.app || {
+            echo '::error::แอปปิดตัวเองหลังเปิด'
+            find ~/Library/Logs/DiagnosticReports -name 'isoop*' -exec head -c 6000 {} \;
+            exit 1
+          }
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.sdk == 'iphonesimulator'
+        with: { name: isoop-opened, path: opened.png, if-no-files-found: ignore }

@@ -1,4 +1,4 @@
-// ค้นหาเครื่องรอบตัว กรองตามรหัสผู้ผลิตของตระกูล Veepoo และรวมรายการซ้ำ
+// ค้นหาเครื่องรอบตัว รวมรายการซ้ำ และให้เครื่องที่น่าจะเป็น LOOP อยู่บนสุด
 import type { Advertisement, HeartRateCommands, InspectCommands, MajdomoLoopBleEvents } from '../../modules/majdomo-loop-ble';
 
 /** ที่มาอยู่ใน DEVICE_INTEGRATION หัวข้อ 2 */
@@ -24,6 +24,8 @@ export interface FoundDevice {
   rssi: number | null;
   /** ประกาศรหัสผู้ผลิตเดียวกับตระกูล Veepoo ยังไม่ใช่คำยืนยันว่าเป็น LOOP และ null คือไม่รู้ */
   veepooSignal: boolean | null;
+  /** แอปอื่นบนมือถือเครื่องนี้ต่ออยู่ มีเฉพาะ iOS */
+  connectedElsewhere: boolean;
 }
 
 export type SignalStrength = 'strong' | 'medium' | 'weak';
@@ -37,7 +39,7 @@ export class DeviceScanner {
 
   constructor(private readonly driver: InspectDriver) {}
 
-  /** everything แสดงทุกเครื่องรอบตัว ใช้เมื่อ LOOP อาจไม่ประกาศรหัส 0xF8F8 ส่วน knownName คือชื่อของสายรัดที่จำไว้ */
+  /** everything รวมเครื่องที่ไม่บอกชื่อด้วย ส่วน knownName คือชื่อของสายรัดที่จำไว้ มีแล้วจะแสดงเฉพาะเครื่องที่ตรงชื่อ */
   async start(everything: boolean, knownName: string | null = null): Promise<void> {
     this.seen.clear();
     this.everything = everything;
@@ -54,9 +56,12 @@ export class DeviceScanner {
   add(ad: Advertisement): FoundDevice[] | null {
     const old = this.seen.get(ad.id);
     const veepooSignal = old?.veepooSignal || (ad.companyIds?.includes(VEEPOO_COMPANY_ID) ?? null);
-    const wanted = this.everything || (this.knownName !== null && ad.name === this.knownName);
+    const connectedElsewhere = ad.connectedElsewhere ?? old?.connectedElsewhere ?? false;
+    const name = ad.name ?? old?.name ?? null;
+    // ยังไม่มีหลักฐานว่า LOOP ประกาศรหัส 0xF8F8 จึงแสดงทุกเครื่องที่มีชื่อ ไม่ซ่อนเครื่องที่ไม่ส่งรหัสนี้
+    const wanted = connectedElsewhere || this.everything || (name !== null && (this.knownName === null || name === this.knownName));
     if (!veepooSignal && !wanted) return null;
-    this.seen.set(ad.id, { id: ad.id, name: ad.name ?? old?.name ?? null, rssi: ad.rssi, veepooSignal });
+    this.seen.set(ad.id, { id: ad.id, name, rssi: ad.rssi ?? null, veepooSignal, connectedElsewhere });
     return this.list();
   }
 
@@ -64,9 +69,10 @@ export class DeviceScanner {
     return this.seen.get(id);
   }
 
-  /** ตระกูล Veepoo ขึ้นก่อน ลำดับอื่นตามที่พบ รายการจึงไม่กระโดดใต้นิ้วเมื่อสัญญาณแกว่ง */
+  /** ตระกูล Veepoo และเครื่องที่แอปอื่นต่ออยู่ขึ้นก่อน ลำดับอื่นตามที่พบ รายการจึงไม่กระโดดใต้นิ้วเมื่อสัญญาณแกว่ง */
   private list(): FoundDevice[] {
     const all = [...this.seen.values()];
-    return [...all.filter((d) => d.veepooSignal), ...all.filter((d) => !d.veepooSignal)];
+    const likely = (d: FoundDevice) => d.veepooSignal || d.connectedElsewhere;
+    return [...all.filter(likely), ...all.filter((d) => !likely(d))];
   }
 }

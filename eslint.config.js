@@ -23,7 +23,7 @@ const MOCK = { regex: 'mockAdapter$', message: 'ค่าจำลองใช�
 const everywhere = [NETWORK, NATIVE, WRITE, MOCK];
 
 module.exports = defineConfig([
-  { ignores: ['node_modules', 'ios', 'android', 'dist', '.expo', 'supabase/functions', 'expo-env.d.ts', '.expo-shared'] },
+  { ignores: ['node_modules', 'ios', 'android', 'dist', '.vercel', '.expo', 'supabase/functions', 'expo-env.d.ts', '.expo-shared'] },
   expo,
   {
     files: ['src/**/*.{ts,tsx}'],

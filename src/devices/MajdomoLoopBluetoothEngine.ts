@@ -27,7 +27,7 @@ export interface EngineSnapshot {
   permission: Access['permission'] | null;
   bluetooth: Access['bluetooth'] | null;
   found: readonly FoundDevice[];
-  /** กำลังแสดงทุกเครื่องรอบตัว ไม่ใช่เฉพาะตระกูล Veepoo */
+  /** กำลังแสดงทุกเครื่องรอบตัว รวมเครื่องที่ไม่บอกชื่อ */
   everything: boolean;
   device: CurrentDevice | null;
   problem: Problem | null;
