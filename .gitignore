@@ -27,3 +27,6 @@ credentials.json
 coverage/
 supabase/.temp/
 supabase/.branches/
+
+# ไฟล์ที่ Vercel สร้างในเครื่อง
+.vercel/
