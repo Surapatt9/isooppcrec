@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["MajdomoLoopBleModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.majdomoloopble.MajdomoLoopBleModule"]
+  }
+}

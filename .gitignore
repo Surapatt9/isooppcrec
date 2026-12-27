@@ -1,0 +1,29 @@
+node_modules/
+.expo/
+dist/
+expo-env.d.ts
+
+# สร้างอัตโนมัติจาก app.config.ts ไม่แก้ด้วยมือ
+/ios/
+/android/
+
+# ไฟล์ SDK ของผู้ผลิต ห้ามเข้าที่เก็บโค้ดจนกว่าจะได้รับอนุญาตเป็นลายลักษณ์อักษร (ด่าน 3)
+modules/majdomo-loop-ble/vendor/
+
+# กุญแจและค่าลับ
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+credentials.json
+
+*.log
+.DS_Store
+coverage/
+supabase/.temp/
+supabase/.branches/
